@@ -6,7 +6,7 @@ def cue_rows(conn, sheet):
     if len(takes) != len(sheet.cues):
         raise DomainError(409, "The same take cannot appear twice in a call sheet")
     rows = conn.execute(
-        """SELECT t.id, t.shot, t.ground, s.camera_axis, s.estimated_minutes, g.earliest, g.clear_by
+        """SELECT t.id, t.shot, t.ground, t.voided_at, s.camera_axis, s.estimated_minutes, g.earliest, g.clear_by
            FROM survey_members m JOIN reflection_takes t ON t.id=m.take_id
            JOIN exterior_shots s ON s.code=t.shot JOIN wet_grounds g ON g.code=t.ground
            WHERE m.survey_id=%s AND m.cluster=%s AND t.id=ANY(%s)""",
@@ -14,6 +14,8 @@ def cue_rows(conn, sheet):
     ).fetchall()
     if len(rows) != len(takes):
         raise DomainError(409, "Every take on one sheet must belong to the chosen reflection group")
+    if any(row["voided_at"] is not None for row in rows):
+        raise DomainError(409, "A voided meter reading cannot appear on a call sheet")
     if len({row["shot"] for row in rows}) != len(rows):
         raise DomainError(409, "Select one ground and take per shot")
     if len({row["camera_axis"] for row in rows}) != 1:

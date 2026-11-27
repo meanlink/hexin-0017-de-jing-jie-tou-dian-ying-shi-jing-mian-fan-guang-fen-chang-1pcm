@@ -22,6 +22,15 @@ def day_takes(conn, day, *, limit):
     ).fetchall()
 
 
+def valid_day_takes(conn, day, *, limit):
+    return conn.execute(
+        """SELECT t.*, s.camera_axis FROM reflection_takes t
+           JOIN exterior_shots s ON t.shot=s.code
+           WHERE s.shoot_day=%s AND t.voided_at IS NULL
+           ORDER BY t.id DESC LIMIT %s""", (day, limit),
+    ).fetchall()
+
+
 def cutoff(conn, day):
     entry = conn.execute(
         """SELECT max(t.id) AS cutoff FROM reflection_takes t
